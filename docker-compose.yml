@@ -1,0 +1,64 @@
+services:
+  rabbit-1:
+    image: rabbitmq:4.0-management
+    container_name: rabbit-1
+    hostname: rabbit-1
+    environment:
+      - RABBITMQ_ERLANG_COOKIE=secret_cluster_cookie
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - rabbit-net
+
+  rabbit-2:
+    image: rabbitmq:4.0-management
+    container_name: rabbit-2
+    hostname: rabbit-2
+    environment:
+      - RABBITMQ_ERLANG_COOKIE=secret_cluster_cookie
+    volumes:
+      - ./rabbit-config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    ports:
+      - "5673:5672"
+      - "15673:15672"
+    networks:
+      - rabbit-net
+
+  rabbit-3:
+    image: rabbitmq:4.0-management
+    container_name: rabbit-3
+    hostname: rabbit-3
+    environment:
+      - RABBITMQ_ERLANG_COOKIE=secret_cluster_cookie
+    volumes:
+      - ./rabbit-config/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+    ports:
+      - "5674:5672"
+      - "15674:15672"
+    networks:
+      - rabbit-net
+
+  sender:
+    build: ./sender
+    container_name: rabbit-sender
+    depends_on:
+      - rabbit-1
+    environment:
+      - SPRING_RABBITMQ_ADDRESSES=rabbit-1:5672,rabbit-2:5672,rabbit-3:5672
+    networks:
+      - rabbit-net
+
+  listener:
+    build: ./listener
+    container_name: rabbit-listener
+    depends_on:
+      - rabbit-1
+    environment:
+      - SPRING_RABBITMQ_ADDRESSES=rabbit-1:5672,rabbit-2:5672,rabbit-3:5672
+    networks:
+      - rabbit-net
+
+networks:
+  rabbit-net:
+    driver: bridge
